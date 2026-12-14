@@ -1,0 +1,200 @@
+"""
+Municipality Route Finder: Graph Pathfinding Project
+Municipality modeled: Catarman, Northern Samar, Philippines
+Team project - console application
+
+Algorithms implemented:
+  1. BFS (Breadth-First Search)  - finds a route with the fewest edges
+  2. Dijkstra's algorithm        - finds the shortest route by distance
+
+Run:  python route_finder.py
+"""
+
+from collections import deque
+import heapq
+
+
+# ----------------------------------------------------------------------
+# Graph data (Catarman, Northern Samar - simplified map)
+# Distances are in meters and are approximate road/walking distances.
+# The graph is UNDIRECTED: every road can be traveled both ways.
+# ----------------------------------------------------------------------
+EDGES = [
+    # (location A,                                 location B,                                   distance in meters)
+    ("Catarman Municipal Hall",                       "Catarman Town Plaza",                           100),
+    ("Catarman Municipal Hall",                       "Northern Samar Provincial Capitol",             300),
+    ("Catarman Town Plaza",                           "Our Lady of the Annunciation Parish (Catarman Cathedral)", 150),
+    ("Catarman Town Plaza",                           "Catarman Public Market",                        250),
+    ("Catarman Town Plaza",                           "Catarman Central Elementary School",            450),
+    ("Catarman Town Plaza",                           "Barangay 5 (Poblacion)",                       2500),  # long coastal bypass road
+    ("Catarman Town Plaza",                           "Catarman River Park",                           350),
+    ("Our Lady of the Annunciation Parish (Catarman Cathedral)", "Catarman Public Market",         200),
+    ("Our Lady of the Annunciation Parish (Catarman Cathedral)", "Catarman Municipal Health Office", 350),
+    ("Catarman Public Market",                        "Catarman Bus and Jeepney Terminal",             200),
+    ("Catarman Public Market",                        "Catarman Central Elementary School",            400),
+    ("Catarman Public Market",                        "Barangay 5 (Poblacion)",                       1200),
+    ("Catarman Municipal Health Office",              "Catarman Central Elementary School",            300),
+    ("Catarman Central Elementary School",            "Catarman National High School",                 700),
+    ("Catarman Central Elementary School",            "Catarman River Park",                           300),
+    ("Catarman National High School",                 "Barangay 9 (Poblacion)",                        600),
+    ("Catarman National High School",                 "University of Eastern Philippines (UEP) Main Campus", 1500),
+    ("Barangay 5 (Poblacion)",                        "University of Eastern Philippines (UEP) Main Campus", 1800),
+    ("Barangay 9 (Poblacion)",                        "University of Eastern Philippines (UEP) Main Campus", 1000),
+    ("Barangay 9 (Poblacion)",                        "Catarman National Airport",                    2500),
+    ("Catarman Bus and Jeepney Terminal",             "Barangay 9 (Poblacion)",                        800),
+    ("University of Eastern Philippines (UEP) Main Campus", "Catarman National Airport",              2200),
+]
+
+
+def build_graph(edges):
+    """Build an undirected weighted adjacency list from an edge list."""
+    graph = {}
+    for a, b, w in edges:
+        graph.setdefault(a, {})[b] = w
+        graph.setdefault(b, {})[a] = w
+    return graph
+
+
+# A sitio with no recorded roads, used to demonstrate the
+# "no route exists" case required by the project guidelines.
+ISOLATED_LOCATIONS = {"Sitio Ilawod (no road data)"}
+
+GRAPH = build_graph(EDGES)
+for name in ISOLATED_LOCATIONS:
+    GRAPH.setdefault(name, {})
+
+
+def find_location(name):
+    """Case-insensitive lookup of a location name. Returns exact name or None."""
+    name = name.strip()
+    for loc in GRAPH:
+        if loc.lower() == name.lower():
+            return loc
+    return None
+
+
+# ----------------------------------------------------------------------
+# Algorithm 1: BFS (fewest edges) on an unweighted view of the graph
+# ----------------------------------------------------------------------
+def bfs_route(graph, start, goal):
+    """Return (path, edges_used) with the fewest hops, or (None, 0) if no route."""
+    if start == goal:
+        return [start], 0
+    visited = {start}
+    parent = {start: None}
+    queue = deque([start])
+    while queue:
+        current = queue.popleft()
+        for neighbor in graph[current]:
+            if neighbor in visited:
+                continue
+            visited.add(neighbor)
+            parent[neighbor] = current
+            if neighbor == goal:
+                path = [goal]
+                while parent[path[-1]] is not None:
+                    path.append(parent[path[-1]])
+                path.reverse()
+                return path, len(path) - 1
+            queue.append(neighbor)
+    return None, 0
+
+
+# ----------------------------------------------------------------------
+# Algorithm 2: Dijkstra (shortest total distance)
+# ----------------------------------------------------------------------
+def dijkstra_route(graph, start, goal):
+    """Return (path, total_distance) of the shortest route, or (None, 0)."""
+    dist = {start: 0}
+    parent = {start: None}
+    pq = [(0, start)]                     # (distance, node)
+    visited = set()
+    while pq:
+        d, current = heapq.heappop(pq)
+        if current in visited:
+            continue
+        visited.add(current)
+        if current == goal:
+            path = [goal]
+            while parent[path[-1]] is not None:
+                path.append(parent[path[-1]])
+            path.reverse()
+            return path, d
+        for neighbor, w in graph[current].items():
+            nd = d + w
+            if nd < dist.get(neighbor, float("inf")):
+                dist[neighbor] = nd
+                parent[neighbor] = current
+                heapq.heappush(pq, (nd, neighbor))
+    return None, 0
+
+
+def route_distance(graph, path):
+    """Sum of edge weights along a path."""
+    return sum(graph[path[i]][path[i + 1]] for i in range(len(path) - 1))
+
+
+def show_locations():
+    print("\nAvailable locations:")
+    for i, loc in enumerate(sorted(GRAPH), 1):
+        roads = len(GRAPH[loc])
+        note = "" if roads else "   <-- no road data (isolated)"
+        print("  {:2d}. {}{}".format(i, loc, note))
+
+
+def main():
+    print("=" * 62)
+    print("  MUNICIPALITY ROUTE FINDER - Catarman, Northern Samar")
+    print("=" * 62)
+
+    while True:
+        show_locations()
+        start_in = input("\nStarting point (or 'quit'): ").strip()
+        if start_in.lower() == "quit":
+            break
+        start = find_location(start_in)
+        if start is None:
+            print("Error: unknown location '{}'.".format(start_in))
+            print("Please choose a name from the list above.")
+            continue
+
+        goal_in = input("Destination: ").strip()
+        goal = find_location(goal_in)
+        if goal is None:
+            print("Error: unknown location '{}'.".format(goal_in))
+            print("Please choose a name from the list above.")
+            continue
+
+        print("\nChoose an algorithm:")
+        print("  1. BFS (fewest roads)")
+        print("  2. Dijkstra (shortest distance)")
+        choice = input("> ").strip()
+        if choice == "1":
+            path, edges_used = bfs_route(GRAPH, start, goal)
+            if path is None:
+                print("\nNo route exists between {} and {}.".format(start, goal))
+            else:
+                meters = route_distance(GRAPH, path)
+                print("\nRoute found (BFS, fewest roads):")
+                print("  " + " -> ".join(path))
+                print("  Roads traveled: {}   Distance: {:,} m".format(edges_used, meters))
+        elif choice == "2":
+            path, meters = dijkstra_route(GRAPH, start, goal)
+            if path is None:
+                print("\nNo route exists between {} and {}.".format(start, goal))
+            else:
+                print("\nRoute found (Dijkstra, shortest distance):")
+                print("  " + " -> ".join(path))
+                print("  Distance: {:,} m   Roads traveled: {}".format(meters, len(path) - 1))
+        else:
+            print("Error: please enter 1 or 2.")
+
+        again = input("\nSearch another route? (y/n): ").strip().lower()
+        if again != "y":
+            break
+
+    print("Thank you for using the Municipality Route Finder!")
+
+
+if __name__ == "__main__":
+    main()
