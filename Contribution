@@ -1,0 +1,8 @@
+Team Contribution Record
+Project: Municipality Route Finder — Catarman, Northern Samar
+
+Member	Contribution assigned	Evidence to add after completion
+LUCBAN, NOEL	Coordinate the project; create/integrate graph structure and application; final review	Commit link/hash; screenshots or code review notes
+ANTERIO, RHEALYN	Identify and document modeled Catarman locations; review graph node/edge assumptions	Commit link/hash; location/graph documentation
+SURIO, NOLAN	Implement and test BFS and DFS	Commit link/hash; algorithm test results
+MONGAS, MAYBELLE	Implement/test console input and output; validate error handling; help with README	Commit link/hash; test notes
